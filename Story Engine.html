@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Story Builder</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #1e293b; /* Deep Slate */
+            --accent: #10b981;  /* Emerald Green - signals growth/success */
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            letter-spacing: -0.025em;
+        }
+
+        .description {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+
+        .question-group {
+            margin-bottom: 32px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .question-group:last-child {
+            border-bottom: none;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .prefix-hint {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .prefix-hint span {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        button.generate-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 18px 32px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s, background-color 0.2s;
+            margin-top: 20px;
+        }
+
+        button.generate-btn:hover {
+            background-color: #0f172a;
+        }
+
+        button.generate-btn:active {
+            transform: scale(0.99);
+        }
+
+        #resultContainer {
+            margin-top: 40px;
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .result-box {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 30px;
+            border: 1px solid var(--accent);
+            white-space: pre-wrap;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--primary);
+        }
+
+        .copy-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .card { padding: 20px; }
+            body { padding: 20px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Story Builder Pro</h1>
+        <p class="description">Answer the questions below to craft your Epiphany Bridge story.</p>
+    </header>
+
+    <div class="card" id="formWrapper">
+        <div id="questionsContainer"></div>
+        <button class="generate-btn" onclick="generateStory()">Generate My Story</button>
+    </div>
+
+    <div id="resultContainer">
+        <div class="card">
+            <h2 style="margin-top:0; color: var(--accent);">Your Story Result</h2>
+            <div id="storyOutput" class="result-box"></div>
+            <button class="copy-btn" onclick="copyToClipboard()">Copy to Clipboard</button>
+            <button class="copy-btn" style="background: var(--text-muted);" onclick="window.scrollTo(0,0)">Edit Answers</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { id: "audience", label: "Target Audience (PLURAL)", hint: "Ex: entrepreneurs, home sellers", prefix: "____ are our target audience" },
+        { id: "identity", label: "Backstory Identity", hint: "Ex: broke college student athlete, new husband", prefix: "I was a ______" },
+        { id: "desire", label: "Backstory Desire", hint: "Ex: make extra money from potato gun sales", prefix: "I really wanted to ______" },
+        { id: "payoff", label: "Backstory Payoff", hint: "Ex: start a family, start a new life", prefix: "So I could ______" },
+        { id: "struggle", label: "Backstory Struggle", hint: "Ex: make money online, sell my two houses", prefix: "At the time I was trying to ______" },
+        { id: "penalty", label: "Immediate Problem / Penalty", hint: "Ex: drop out of school, miss out on a job offer", prefix: "I felt I needed to do this so I wouldn't have to ______" },
+        { id: "imm_desire", label: "Immediate Desire", hint: "Ex: support my wife, take a great job", prefix: "I really wanted to be able to ______" },
+        { id: "ext_block", label: "External Block", hint: "Ex: making only a few dollars a day (Use ING verb)", prefix: "I was struggling with______" },
+        { id: "feel_terrible", label: "Why did you feel terrible?", hint: "Ex: my wife was supporting me", prefix: "I felt terrible because ______" },
+        { id: "feel_worse", label: "Why did you feel EVEN WORSE?", hint: "Ex: I was supposed to be the man, but she worked two jobs", prefix: "I felt even worse because ______" },
+        { id: "feel_self", label: "How did you feel about yourself?", hint: "Ex: a failure as a husband", prefix: "I felt like ______" },
+        { id: "wall_cause", label: "The Wall: What caused it?", hint: "Ex: Google changed their algorithms", prefix: "The problem was that ______" },
+        { id: "wall_meaning", label: "What did hitting the wall mean?", hint: "Ex: my website was no longer making money", prefix: "Hitting the wall to me in this case means_____" },
+        { id: "consequence", label: "#1 Consequence of hitting the wall", hint: "Ex: killed my only source of income", prefix: "And hitting the wall actually ______" },
+        { id: "epiphany_event", label: "Epiphany Event", hint: "Ex: ran into a friend, read a book, had a brainstorm", prefix: "Luckily for me, that’s when I ____ and everything changed" },
+        { id: "revelation", label: "What did the epiphany reveal?", hint: "Ex: adding upsells to products (Use ING verb)", prefix: "From this event I discovered all about ______" },
+        { id: "ah_ha", label: "The Big 'Ah-Ha' Moment", hint: "Ex: creating sales funnels", prefix: "The secret was ______" },
+        { id: "how_to", label: "The Big 'How To'", hint: "Ex: make more money from every customer", prefix: "It was made easier to me how to ______" },
+        { id: "how_to_meaning", label: "What did this discovery mean to you?", hint: "Ex: all my websites started working again", prefix: "Discovering this how to secret meant______" },
+        { id: "falsehood", label: "Something proven wrong", hint: "Ex: normal websites aren't enough anymore", prefix: "I also learned ______" },
+        { id: "new_way", label: "What they should do instead", hint: "Ex: create an actual sales funnel", prefix: "You need to ______ instead" },
+        { id: "concrete_action", label: "Concrete Action Taken", hint: "Ex: partnered with a kit seller", prefix: "As a result of this epiphany I ______" },
+        { id: "pos_result", label: "Positive Result", hint: "Ex: getting all the leads I could handle", prefix: "After I did that, I started ______" },
+        { id: "ultimate_payoff", label: "Ultimate Payoff", hint: "Ex: spending $10 and making $50 back", prefix: "Suddenly, I was ______" },
+        { id: "plan_start", label: "The Plan: First Step", hint: "Ex: creating sales funnels in other markets", prefix: "My plan was to start______" },
+        { id: "plan_action", label: "The Plan: First Action", hint: "Ex: started selling supplements", prefix: "We then______" },
+        { id: "plan_final", label: "The Plan: Final Action", hint: "Ex: created funnels in the dating market", prefix: "After that, we ______" },
+        { id: "conflict_text", label: "The Conflict: Why still not perfect?", hint: "Explain the time/money/hassle costs...", prefix: "Even after all that, things were not perfect..." },
+        { id: "decision", label: "Decision as a result of frustration", hint: "Ex: create a platform for easy funnels", prefix: "We decided to ____" },
+        { id: "solution_name", label: "Name of Solution", hint: "Ex: ClickFunnels", prefix: "We chose to call it _____" },
+        { id: "dream_goal", label: "The Dream Result", hint: "Ex: build in 1 day what took 8 weeks", prefix: "We wanted to make it possible to ____" },
+        { id: "hurdle", label: "Big Hurdle Overcome", hint: "Ex: 8 months of programming and every penny I had", prefix: "So after_____" },
+        { id: "dream_outcome", label: "Dream Outcome Achieved", hint: "Ex: build in an hour what used to take 6 weeks", prefix: "I can now ______" },
+        { id: "sum_up", label: "Sum up results", hint: "Ex: over 50k people use it, 71 people made millions", prefix: "As a result we were able to achieve____" },
+        { id: "trans_payoff", label: "Transformation: First Payoff", hint: "Ex: let my wife become a full time mom", prefix: "I was able to achieve my dream of _____" },
+        { id: "stop_doing", label: "What did you STOP doing?", hint: "Ex: spending so much time at work", prefix: "I've also been able to stop ______" },
+        { id: "stop_reason", label: "Reason you can stop?", hint: "Ex: create things so quickly", prefix: "I can stop that because we can now ______" },
+        { id: "final_payoff", label: "Emotional End-Result", hint: "Ex: be with my kids and never miss highlights", prefix: "This means I'm now able to ______" }
+    ];
+
+    const container = document.getElementById('questionsContainer');
+
+    questions.forEach((q, index) => {
+        container.innerHTML += `
+            <div class="question-group">
+                <label>${index + 1}. ${q.label}</label>
+                <span class="prefix-hint"><span>Prompt:</span> "${q.prefix}"<br><span>Example:</span> ${q.hint}</span>
+                ${q.id === 'conflict_text' || q.id === 'sum_up' ? 
+                    `<textarea id="${q.id}" rows="4" placeholder="Type your answer here..."></textarea>` : 
+                    `<input type="text" id="${q.id}" placeholder="Type your answer here...">`
+                }
+            </div>
+        `;
+    });
+
+    function generateStory() {
+        const val = (id) => {
+            const el = document.getElementById(id);
+            return el.value.trim() || `[${id}]`;
+        };
+
+        const story = `There I was, a ${val('identity')}. I really wanted to ${val('desire')} ${val('payoff')}. 
+
+At the time I was trying to ${val('struggle')}. I felt I needed to do this so I wouldn't have to ${val('penalty')}. I really wanted to be able to ${val('imm_desire')}.
+
+I was struggling with ${val('ext_block')}. I felt terrible because ${val('feel_terrible')}. I felt even worse because ${val('feel_worse')}. I felt like ${val('feel_self')}.
+
+The problem was that ${val('wall_cause')}. Hitting the wall to me in this case means ${val('wall_meaning')}. And in this case, hitting the wall actually ${val('consequence')}.
+
+But luckily for me, that’s when I ${val('epiphany_event')}. From this event I discovered all about ${val('revelation')}. That's when it became crystal clear to me that the secret was ${val('ah_ha')}. It was made easier to me how to ${val('how_to')}.
+
+Discovering this how-to secret meant ${val('how_to_meaning')}. I also learned ${val('falsehood')}. You should stop thinking that and you need to ${val('new_way')} instead.
+
+As a result of this epiphany I ${val('concrete_action')}. After I did that, I started ${val('pos_result')}. Suddenly, I was ${val('ultimate_payoff')}.
+
+My plan was to start ${val('plan_start')}. We then ${val('plan_action')}. After that, we ${val('plan_final')}.
+
+Even after all that, things were not perfect. Here's what I mean: ${val('conflict_text')}.
+
+We ended up getting so frustrated that we decided to ${val('decision')}. We chose to call it ${val('solution_name')}. We thought if we could create something that would make it possible to ${val('dream_goal')} that would be awesome!
+
+So after ${val('hurdle')}. Though it sounds almost too good to be true, I can now ${val('dream_outcome')}. As a result of all that, we were able to achieve the following: ${val('sum_up')}.
+
+As a result of that, I was able to achieve my dream of being able to ${val('trans_payoff')}. I've also been able to stop ${val('stop_doing')} because we can now ${val('stop_reason')}.
+
+And in the end, all of this means I'm now able to ${val('final_payoff')}. 
+
+And that's why I'm so excited to share this with you, so ${val('audience')} can get these types of results too!`;
+
+        document.getElementById('storyOutput').innerText = story;
+        document.getElementById('resultContainer').style.display = 'block';
+        document.getElementById('resultContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('storyOutput').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Story copied to clipboard!");
+        });
+    }
+</script>
+
+</body>
+</html>
